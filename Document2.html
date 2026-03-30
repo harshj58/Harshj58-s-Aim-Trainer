@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Pandi's Aim Trainer</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #070a0f;
+    --panel: #0d1117;
+    --border: #1a2535;
+    --accent: #00f5c4;
+    --accent2: #ff3d6e;
+    --accent3: #f5a623;
+    --text: #c8d6e5;
+    --dim: #4a5568;
+    --hit: #00f5c4;
+    --miss: #ff3d6e;
+    --sphere-idle: radial-gradient(circle at 35% 30%, #2a4a6b, #0d1f35 60%, #050c17);
+    --sphere-active: radial-gradient(circle at 35% 30%, #00f5c4 0%, #0a8a6a 40%, #043322 100%);
+    --sphere-hit: radial-gradient(circle at 35% 30%, #ffffff 0%, #00f5c4 30%, #00a085 70%, #003d33 100%);
+    --sphere-miss: radial-gradient(circle at 35% 30%, #ff8fa8 0%, #ff3d6e 40%, #7a0028 100%);
+    --glow-active: 0 0 18px #00f5c480, 0 0 40px #00f5c430;
+    --glow-miss: 0 0 18px #ff3d6e80, 0 0 40px #ff3d6e30;
+  }
+ 
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+ 
+  body {
+    font-family: 'Rajdhani', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+    user-select: none;
+  }
+ 
+  /* Animated grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,245,196,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,245,196,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+ 
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 0%, rgba(0,245,196,0.06) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 100%, rgba(255,61,110,0.05) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+ 
+  .wrapper {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 28px;
+    width: 100%;
+    max-width: 700px;
+    padding: 20px;
+  }
+ 
+  /* HEADER */
+  header {
+    text-align: center;
+    line-height: 1;
+  }
+ 
+  header .logo {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(22px, 4vw, 36px);
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    text-shadow: 0 0 20px var(--accent), 0 0 60px rgba(0,245,196,0.3);
+  }
+ 
+  header .logo span {
+    color: var(--accent2);
+    text-shadow: 0 0 20px var(--accent2);
+  }
+ 
+  header .tagline {
+    font-size: 12px;
+    letter-spacing: 0.3em;
+    color: var(--dim);
+    text-transform: uppercase;
+    margin-top: 6px;
+  }
+ 
+  /* STATS BAR */
+  .stats-bar {
+    display: flex;
+    gap: 16px;
+    width: 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+ 
+  .stat-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 90px;
+    position: relative;
+    overflow: hidden;
+  }
+ 
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent);
+    opacity: 0.5;
+  }
+ 
+  .stat-card.miss-card::before { background: var(--accent2); }
+  .stat-card.acc-card::before { background: var(--accent3); }
+  .stat-card.timer-card::before { background: #a78bfa; }
+ 
+  .stat-label {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--dim);
+    font-family: 'Rajdhani', sans-serif;
+  }
+ 
+  .stat-value {
+    font-family: 'Orbitron', monospace;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1.1;
+    margin-top: 2px;
+  }
+ 
+  .stat-card.miss-card .stat-value { color: var(--accent2); }
+  .stat-card.acc-card .stat-value { color: var(--accent3); }
+  .stat-card.timer-card .stat-value { color: #a78bfa; }
+ 
+  /* ACCURACY BAR */
+  .acc-bar-wrap {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+ 
+  .acc-bar-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    color: var(--dim);
+    text-transform: uppercase;
+  }
+ 
+  .acc-bar-bg {
+    width: 100%;
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+ 
+  .acc-bar-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--accent2), var(--accent3), var(--accent));
+    transition: width 0.3s ease;
+    box-shadow: 0 0 8px rgba(0,245,196,0.5);
+  }
+ 
+  /* GRID */
+  .arena {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px;
+    position: relative;
+    box-shadow: 0 0 60px rgba(0,0,0,0.5), inset 0 0 40px rgba(0,0,0,0.3);
+  }
+ 
+  .arena::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, rgba(0,245,196,0.1), transparent 40%, rgba(255,61,110,0.05));
+    pointer-events: none;
+  }
+ 
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+  }
+ 
+  /* SPHERE */
+  .sphere {
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    background: var(--sphere-idle);
+    cursor: crosshair;
+    position: relative;
+    transition: transform 0.08s ease, box-shadow 0.08s ease;
+    border: 1.5px solid rgba(0,245,196,0.08);
+  }
+ 
+  .sphere::after {
+    content: '';
+    position: absolute;
+    top: 18%;
+    left: 22%;
+    width: 28%;
+    height: 18%;
+    background: rgba(255,255,255,0.12);
+    border-radius: 50%;
+    transform: rotate(-30deg);
+    pointer-events: none;
+  }
+ 
+  .sphere:hover:not(.idle-locked) {
+    transform: scale(1.05);
+  }
+ 
+  .sphere.active {
+    background: var(--sphere-active);
+    box-shadow: var(--glow-active);
+    border-color: rgba(0,245,196,0.4);
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+ 
+  .sphere.hit-anim {
+    background: var(--sphere-hit);
+    box-shadow: 0 0 30px #00f5c4, 0 0 80px rgba(0,245,196,0.6);
+    transform: scale(0.88);
+    border-color: #00f5c4;
+    animation: none;
+  }
+ 
+  .sphere.miss-anim {
+    background: var(--sphere-miss);
+    box-shadow: var(--glow-miss);
+    animation: shake 0.3s ease;
+  }
+ 
+  @keyframes pulse {
+    0%, 100% { box-shadow: var(--glow-active); transform: scale(1); }
+    50% { box-shadow: 0 0 28px #00f5c4cc, 0 0 60px rgba(0,245,196,0.5); transform: scale(1.04); }
+  }
+ 
+  @keyframes shake {
+    0% { transform: translateX(0); }
+    20% { transform: translateX(-5px); }
+    40% { transform: translateX(5px); }
+    60% { transform: translateX(-3px); }
+    80% { transform: translateX(3px); }
+    100% { transform: translateX(0); }
+  }
+ 
+  @keyframes hitBurst {
+    0% { transform: scale(0); opacity: 1; }
+    100% { transform: scale(3.5); opacity: 0; }
+  }
+ 
+  .sphere .burst {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+    animation: hitBurst 0.4s ease-out forwards;
+    pointer-events: none;
+  }
+ 
+  /* CONTROLS */
+  .controls {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+ 
+  .btn {
+    font-family: 'Orbitron', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    font-weight: 700;
+    padding: 12px 24px;
+    border-radius: 6px;
+    border: 1.5px solid;
+    cursor: pointer;
+    background: transparent;
+    text-transform: uppercase;
+    transition: all 0.18s ease;
+    position: relative;
+    overflow: hidden;
+  }
+ 
+  .btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: currentColor;
+    opacity: 0;
+    transition: opacity 0.18s ease;
+  }
+ 
+  .btn:hover::before { opacity: 0.08; }
+  .btn:active::before { opacity: 0.18; }
+ 
+  .btn-primary {
+    color: var(--accent);
+    border-color: var(--accent);
+    box-shadow: 0 0 12px rgba(0,245,196,0.15);
+  }
+ 
+  .btn-primary:hover {
+    box-shadow: 0 0 20px rgba(0,245,196,0.35);
+    color: #fff;
+    border-color: #fff;
+  }
+ 
+  .btn-secondary {
+    color: #a78bfa;
+    border-color: #a78bfa;
+    box-shadow: 0 0 12px rgba(167,139,250,0.15);
+  }
+ 
+  .btn-secondary:hover {
+    box-shadow: 0 0 20px rgba(167,139,250,0.35);
+    color: #fff;
+    border-color: #fff;
+  }
+ 
+  .btn-stop {
+    color: var(--accent2);
+    border-color: var(--accent2);
+    box-shadow: 0 0 12px rgba(255,61,110,0.15);
+  }
+ 
+  .btn-stop:hover {
+    box-shadow: 0 0 20px rgba(255,61,110,0.35);
+    color: #fff;
+    border-color: #fff;
+  }
+ 
+  .btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+ 
+  /* MODE BADGE */
+  .mode-badge {
+    font-family: 'Orbitron', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    padding: 5px 14px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    font-weight: 700;
+    border: 1px solid;
+  }
+ 
+  .mode-badge.timed-badge {
+    color: var(--accent3);
+    border-color: var(--accent3);
+    background: rgba(245,166,35,0.07);
+  }
+ 
+  .mode-badge.training-badge {
+    color: #a78bfa;
+    border-color: #a78bfa;
+    background: rgba(167,139,250,0.07);
+  }
+ 
+  .mode-badge.hidden { display: none; }
+ 
+  /* KEY HINT */
+  .key-hint {
+    font-size: 12px;
+    color: var(--dim);
+    letter-spacing: 0.1em;
+  }
+ 
+  .key-hint kbd {
+    display: inline-block;
+    font-family: 'Orbitron', monospace;
+    font-size: 10px;
+    padding: 2px 7px;
+    border: 1px solid var(--dim);
+    border-radius: 3px;
+    color: var(--text);
+    background: var(--panel);
+  }
+ 
+  /* OVERLAY */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(7,10,15,0.92);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    backdrop-filter: blur(6px);
+  }
+ 
+  .overlay.hidden { display: none; }
+ 
+  .result-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 48px 56px;
+    text-align: center;
+    max-width: 440px;
+    width: 90%;
+    position: relative;
+    overflow: hidden;
+  }
+ 
+  .result-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent2), var(--accent3), var(--accent));
+  }
+ 
+  .result-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 13px;
+    letter-spacing: 0.3em;
+    color: var(--dim);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+ 
+  .result-score {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(52px, 12vw, 80px);
+    font-weight: 900;
+    line-height: 1;
+    margin: 4px 0 8px;
+  }
+ 
+  .result-score.great { color: var(--accent); text-shadow: 0 0 30px var(--accent); }
+  .result-score.ok { color: var(--accent3); text-shadow: 0 0 30px var(--accent3); }
+  .result-score.bad { color: var(--accent2); text-shadow: 0 0 30px var(--accent2); }
+ 
+  .result-label {
+    font-size: 14px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 24px;
+    color: var(--dim);
+  }
+ 
+  .result-breakdown {
+    display: flex;
+    gap: 24px;
+    justify-content: center;
+    margin-bottom: 28px;
+  }
+ 
+  .rb-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+ 
+  .rb-num {
+    font-family: 'Orbitron', monospace;
+    font-size: 28px;
+    font-weight: 700;
+  }
+ 
+  .rb-num.hit-num { color: var(--accent); }
+  .rb-num.miss-num { color: var(--accent2); }
+ 
+  .rb-lbl {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--dim);
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+ 
+  .result-msg {
+    font-size: 14px;
+    color: var(--dim);
+    margin-bottom: 28px;
+    line-height: 1.5;
+  }
+ 
+  /* SCAN LINE FX */
+  .scanlines {
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      to bottom,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.04) 2px,
+      rgba(0,0,0,0.04) 4px
+    );
+    pointer-events: none;
+    z-index: 200;
+    opacity: 0.5;
+  }
+ 
+  /* FLOATING SCORE POP */
+  .score-pop {
+    position: absolute;
+    font-family: 'Orbitron', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    pointer-events: none;
+    z-index: 50;
+    animation: scorePop 0.7s ease-out forwards;
+  }
+ 
+  .score-pop.hit-pop { color: var(--accent); }
+  .score-pop.miss-pop { color: var(--accent2); }
+ 
+  @keyframes scorePop {
+    0% { transform: translateY(0) scale(1); opacity: 1; }
+    100% { transform: translateY(-40px) scale(0.8); opacity: 0; }
+  }
+ 
+  @media (max-width: 480px) {
+    .sphere { width: 70px; height: 70px; }
+    .grid { gap: 16px; }
+    .arena { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="scanlines"></div>
+ 
+<div class="overlay hidden" id="resultOverlay">
+  <div class="result-card">
+    <div class="result-title">Session Complete</div>
+    <div class="result-score" id="resultScore">0%</div>
+    <div class="result-label" id="resultLabel">Keep Practicing</div>
+    <div class="result-breakdown">
+      <div class="rb-item">
+        <div class="rb-num hit-num" id="resHits">0</div>
+        <div class="rb-lbl">Hits</div>
+      </div>
+      <div class="rb-item">
+        <div class="rb-num miss-num" id="resMisses">0</div>
+        <div class="rb-lbl">Misses</div>
+      </div>
+      <div class="rb-item">
+        <div class="rb-num" id="resTotal" style="color:var(--text)">0</div>
+        <div class="rb-lbl">Total</div>
+      </div>
+    </div>
+    <div class="result-msg" id="resultMsg">Try again to improve your accuracy.</div>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+      <button class="btn btn-primary" onclick="restartSameMode()">Play Again</button>
+      <button class="btn btn-secondary" onclick="closeOverlay()">Menu</button>
+    </div>
+  </div>
+</div>
+ 
+<div class="wrapper">
+  <header>
+    <div class="logo">PANDI'S <span>AIM</span> TRAINER</div>
+    <div class="tagline">Sensitivity 45 · 3×3 Grid · Precision Mode</div>
+  </header>
+ 
+  <div class="stats-bar">
+    <div class="stat-card timer-card">
+      <div class="stat-label">Time</div>
+      <div class="stat-value" id="timerDisplay">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Hits</div>
+      <div class="stat-value" id="hitsDisplay">0</div>
+    </div>
+    <div class="stat-card miss-card">
+      <div class="stat-label">Misses</div>
+      <div class="stat-value" id="missesDisplay">0</div>
+    </div>
+    <div class="stat-card acc-card">
+      <div class="stat-label">Accuracy</div>
+      <div class="stat-value" id="accDisplay">0%</div>
+    </div>
+  </div>
+ 
+  <div class="acc-bar-wrap">
+    <div class="acc-bar-label">
+      <span>Accuracy</span>
+      <span id="accBarLabel">0%</span>
+    </div>
+    <div class="acc-bar-bg">
+      <div class="acc-bar-fill" id="accBarFill"></div>
+    </div>
+  </div>
+ 
+  <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center;">
+    <div class="mode-badge hidden" id="modeBadge"></div>
+    <div class="key-hint" id="keyHintText">Press <kbd>G</kbd> to start a mode below</div>
+  </div>
+ 
+  <div class="arena">
+    <div class="grid" id="grid"></div>
+  </div>
+ 
+  <div class="controls">
+    <button class="btn btn-primary" id="btnTimed" onclick="startTimed()">⏱ Timed (1 min)</button>
+    <button class="btn btn-secondary" id="btnTraining" onclick="startTraining()">∞ Training</button>
+    <button class="btn btn-stop hidden" id="btnStop" onclick="stopGame()">■ Stop [G]</button>
+  </div>
+</div>
+ 
+<script>
+// ── CONFIG ────────────────────────────────────────────────────
+const SENSITIVITY = 45;           // visual only, sphere click radius factor
+const GRID_SIZE   = 9;            // 3×3
+const TIMED_SECS  = 60;
+const CYCLE_MS    = 1000;         // how often active sphere changes (ms)
+const SHOW_NEW_SPHERE_DELAY = 180; // ms after hit before new sphere lights up
+ 
+// ── STATE ─────────────────────────────────────────────────────
+let mode        = null;   // 'timed' | 'training'
+let running     = false;
+let hits        = 0;
+let misses      = 0;
+let timeLeft    = TIMED_SECS;
+let activeSphere = -1;
+let cycleTimer  = null;
+let countdownTimer = null;
+let lastMode    = null;
+ 
+// ── DOM ───────────────────────────────────────────────────────
+const grid        = document.getElementById('grid');
+const timerDisp   = document.getElementById('timerDisplay');
+const hitsDisp    = document.getElementById('hitsDisplay');
+const missesDisp  = document.getElementById('missesDisplay');
+const accDisp     = document.getElementById('accDisplay');
+const accBarFill  = document.getElementById('accBarFill');
+const accBarLabel = document.getElementById('accBarLabel');
+const modeBadge   = document.getElementById('modeBadge');
+const keyHint     = document.getElementById('keyHintText');
+const btnTimed    = document.getElementById('btnTimed');
+const btnTraining = document.getElementById('btnTraining');
+const btnStop     = document.getElementById('btnStop');
+const overlay     = document.getElementById('resultOverlay');
+ 
+// ── BUILD GRID ────────────────────────────────────────────────
+function buildGrid() {
+  grid.innerHTML = '';
+  for (let i = 0; i < GRID_SIZE; i++) {
+    const s = document.createElement('div');
+    s.className = 'sphere';
+    s.dataset.index = i;
+    s.addEventListener('click', (e) => handleClick(e, i));
+    grid.appendChild(s);
+  }
+}
+ 
+function getSpheres() { return [...grid.querySelectorAll('.sphere')]; }
+ 
+// ── CLICK HANDLER ─────────────────────────────────────────────
+function handleClick(e, idx) {
+  if (!running) return;
+ 
+  // Sensitivity scales effective click zone (visual effect only here)
+  const sphere  = getSpheres()[idx];
+  const rect    = sphere.getBoundingClientRect();
+  const cx      = rect.left + rect.width / 2;
+  const cy      = rect.top  + rect.height / 2;
+  const dx      = e.clientX - cx;
+  const dy      = e.clientY - cy;
+  const dist    = Math.sqrt(dx * dx + dy * dy);
+  const radius  = (rect.width / 2) * (SENSITIVITY / 45); // base scale
+ 
+  if (idx === activeSphere && dist <= radius * 1.1) {
+    registerHit(idx, e);
+  } else {
+    registerMiss(idx, e);
+  }
+}
+ 
+function registerHit(idx, e) {
+  hits++;
+  const sphere = getSpheres()[idx];
+  clearTimeout(cycleTimer);
+ 
+  // Burst effect
+  const burst = document.createElement('div');
+  burst.className = 'burst';
+  sphere.appendChild(burst);
+  setTimeout(() => burst.remove(), 400);
+ 
+  sphere.classList.remove('active');
+  sphere.classList.add('hit-anim');
+  setTimeout(() => sphere.classList.remove('hit-anim'), 300);
+ 
+  spawnPop('+1', 'hit-pop', e);
+  updateStats();
+  if (running) setTimeout(() => pickNewSphere(), SHOW_NEW_SPHERE_DELAY);
+}
+ 
+function registerMiss(idx, e) {
+  misses++;
+  const spheres = getSpheres();
+  // Flash the wrong sphere
+  spheres[idx].classList.add('miss-anim');
+  setTimeout(() => spheres[idx].classList.remove('miss-anim'), 350);
+  // Also wiggle the active sphere
+  if (activeSphere >= 0) {
+    spheres[activeSphere].classList.add('miss-anim');
+    setTimeout(() => spheres[activeSphere].classList.remove('miss-anim'), 350);
+  }
+  spawnPop('Miss', 'miss-pop', e);
+  updateStats();
+}
+ 
+// ── SPHERE CYCLE ──────────────────────────────────────────────
+function pickNewSphere() {
+  if (!running) return;
+  const spheres = getSpheres();
+ 
+  // Deactivate old
+  if (activeSphere >= 0) {
+    spheres[activeSphere].classList.remove('active');
+  }
+ 
+  // Pick random different
+  let next;
+  do { next = Math.floor(Math.random() * GRID_SIZE); }
+  while (next === activeSphere && GRID_SIZE > 1);
+  activeSphere = next;
+  spheres[activeSphere].classList.add('active');
+ 
+  // Auto-advance after CYCLE_MS (penalise slow players)
+  cycleTimer = setTimeout(() => {
+    if (!running) return;
+    misses++;
+    updateStats();
+    pickNewSphere();
+  }, CYCLE_MS);
+}
+ 
+// ── SCORE POP ─────────────────────────────────────────────────
+function spawnPop(text, cls, e) {
+  const pop = document.createElement('div');
+  pop.className = `score-pop ${cls}`;
+  pop.textContent = text;
+  pop.style.left = (e.clientX - 16) + 'px';
+  pop.style.top  = (e.clientY - 20) + 'px';
+  document.body.appendChild(pop);
+  setTimeout(() => pop.remove(), 750);
+}
+ 
+// ── STATS ─────────────────────────────────────────────────────
+function updateStats() {
+  hitsDisp.textContent   = hits;
+  missesDisp.textContent = misses;
+  const total = hits + misses;
+  const acc   = total === 0 ? 0 : Math.round((hits / total) * 100);
+  accDisp.textContent   = acc + '%';
+  accBarFill.style.width = acc + '%';
+  accBarLabel.textContent = acc + '%';
+}
+ 
+// ── TIMER ─────────────────────────────────────────────────────
+function startCountdown() {
+  timeLeft = TIMED_SECS;
+  timerDisp.textContent = timeLeft + 's';
+  countdownTimer = setInterval(() => {
+    timeLeft--;
+    timerDisp.textContent = timeLeft + 's';
+    if (timeLeft <= 0) {
+      clearInterval(countdownTimer);
+      endGame();
+    }
+  }, 1000);
+}
+ 
+// ── START / STOP ──────────────────────────────────────────────
+function startTimed() {
+  if (running) return;
+  mode = lastMode = 'timed';
+  resetStats();
+  setUIRunning(true);
+  modeBadge.className = 'mode-badge timed-badge';
+  modeBadge.textContent = '⏱ Timed · 60s';
+  modeBadge.classList.remove('hidden');
+  keyHint.innerHTML = 'Press <kbd>G</kbd> to stop';
+  timerDisp.textContent = TIMED_SECS + 's';
+  running = true;
+  pickNewSphere();
+  startCountdown();
+}
+ 
+function startTraining() {
+  if (running) return;
+  mode = lastMode = 'training';
+  resetStats();
+  setUIRunning(true);
+  modeBadge.className = 'mode-badge training-badge';
+  modeBadge.textContent = '∞ Training';
+  modeBadge.classList.remove('hidden');
+  keyHint.innerHTML = 'Press <kbd>G</kbd> to stop';
+  timerDisp.textContent = '∞';
+  running = true;
+  pickNewSphere();
+}
+ 
+function stopGame() { endGame(); }
+ 
+function endGame() {
+  running = false;
+  clearTimeout(cycleTimer);
+  clearInterval(countdownTimer);
+ 
+  const spheres = getSpheres();
+  if (activeSphere >= 0) spheres[activeSphere].classList.remove('active');
+  activeSphere = -1;
+ 
+  setUIRunning(false);
+  keyHint.innerHTML = 'Press <kbd>G</kbd> to start a mode below';
+  modeBadge.classList.add('hidden');
+  timerDisp.textContent = '—';
+ 
+  showResult();
+}
+ 
+function setUIRunning(isRunning) {
+  btnTimed.disabled    = isRunning;
+  btnTraining.disabled = isRunning;
+  btnStop.classList.toggle('hidden', !isRunning);
+}
+ 
+function resetStats() {
+  hits = misses = 0;
+  updateStats();
+}
+ 
+// ── RESULT OVERLAY ────────────────────────────────────────────
+function showResult() {
+  const total = hits + misses;
+  const acc   = total === 0 ? 0 : Math.round((hits / total) * 100);
+ 
+  document.getElementById('resultScore').textContent = acc + '%';
+  document.getElementById('resHits').textContent     = hits;
+  document.getElementById('resMisses').textContent   = misses;
+  document.getElementById('resTotal').textContent    = total;
+ 
+  const scoreEl = document.getElementById('resultScore');
+  const labelEl = document.getElementById('resultLabel');
+  const msgEl   = document.getElementById('resultMsg');
+ 
+  if (acc >= 80) {
+    scoreEl.className = 'result-score great';
+    labelEl.textContent = 'Elite Aim!';
+    msgEl.textContent = 'Outstanding precision. You\'re clicking like a pro.';
+  } else if (acc >= 55) {
+    scoreEl.className = 'result-score ok';
+    labelEl.textContent = 'Solid Performance';
+    msgEl.textContent = 'Good accuracy. Keep training to push past 80%.';
+  } else {
+    scoreEl.className = 'result-score bad';
+    labelEl.textContent = 'Keep Grinding';
+    msgEl.textContent = 'Don\'t stop — consistency builds precision.';
+  }
+ 
+  overlay.classList.remove('hidden');
+}
+ 
+function closeOverlay() {
+  overlay.classList.add('hidden');
+}
+ 
+function restartSameMode() {
+  overlay.classList.add('hidden');
+  if (lastMode === 'timed') startTimed();
+  else startTraining();
+}
+ 
+// ── KEYBOARD ─────────────────────────────────────────────────
+document.addEventListener('keydown', (e) => {
+  if (e.key.toLowerCase() === 'g') {
+    if (!overlay.classList.contains('hidden')) {
+      closeOverlay();
+      return;
+    }
+    if (running) stopGame();
+    else if (lastMode === 'timed') startTimed();
+    else if (lastMode === 'training') startTraining();
+    else startTimed();
+  }
+});
+ 
+// ── INIT ──────────────────────────────────────────────────────
+buildGrid();
+</script>
+</body>
+</html>
